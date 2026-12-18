@@ -1,0 +1,17 @@
+require("dotenv").config();
+const { PrismaMariaDb } = require("@prisma/adapter-mariadb");
+const dbUrl = new URL(process.env.DATABASE_URL);
+const { PrismaClient } = require("../generated/prisma/client.ts");
+
+const adapter = new PrismaMariaDb({
+    host: dbUrl.hostname,
+    port: Number(dbUrl.port || 3306),
+    user: decodeURIComponent(dbUrl.username),
+    password: decodeURIComponent(dbUrl.password),
+    database: dbUrl.pathname.slice(1),
+    connectionLimit: 5
+});
+
+const prisma = new PrismaClient({ adapter }); //creates a Prisma Client that our MariaDB adpater to communicate with database
+
+module.exports = prisma;

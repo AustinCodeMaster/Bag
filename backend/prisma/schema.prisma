@@ -18,4 +18,35 @@ model Category {
   parentId Int?
   parent   Category? @relation("CategoryHierarchy", fields: [parentId], references: [id])
   children Category[] @relation("CategoryHierarchy")
+  products Product[]
+}
+
+model Product {
+  id              Int      @id @default(autoincrement())
+  name            String
+  description     String   @db.Text
+  price           Decimal  @db.Decimal(10, 2)
+  widthCm         Decimal  @db.Decimal(6, 2)
+  heightCm        Decimal  @db.Decimal(6, 2)
+  depthCm         Decimal  @db.Decimal(6, 2)
+  laptopFitInches Decimal? @db.Decimal(4, 2)
+  isVisible       Boolean  @default(true)
+  categoryId      Int
+  category        Category @relation(fields: [categoryId], references: [id])
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  variants ProductVariant[]
+}
+
+model ProductVariant {
+  id          Int      @id @default(autoincrement())
+  productId   Int
+  product     Product  @relation(fields: [productId], references: [id])
+  colour      String
+  imageUrl    String   @db.Text
+  stock       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([productId, colour])
 }

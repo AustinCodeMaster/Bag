@@ -1,12 +1,13 @@
 const express = require("express");
 require("dotenv").config();
 const cors = require("cors");
-
-app.use(express.json()); //lets express read JSON data and API requests
-app.use(cors());
+const prisma = require("./config/db");
 
 const app = express();
 const port = process.env.PORT || 5000;
+
+app.use(express.json()); //lets express read JSON data and API requests
+app.use(cors());
 
 app.get("/", (req, res) => {
     res.send("Bag Shop API is running");
@@ -14,6 +15,16 @@ app.get("/", (req, res) => {
 
 app.get("/api/health", (req, res) => {
     res.json({ status: "ok"});
+});
+
+app.get("/api/db-test", async (req, res) => {
+    try {
+        await prisma.$queryRaw`SELECT 1`;
+        res.json({ message: "Database Connected Successfully"});
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Database connection failed"});
+    }
 });
 
 app.listen(port, () => {
