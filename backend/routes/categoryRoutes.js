@@ -4,7 +4,14 @@ const prisma = require("../config/db");
 
 router.get("/", async (req,res) => {
     try {
-        const categories = await prisma.category.findMany();
+        const categories = await prisma.category.findMany({
+            where: {
+                parentId: null 
+            },
+            include: {
+                children: true 
+            }
+        });
         res.json(categories);
     } catch (error) {
         console.error(error);
