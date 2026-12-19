@@ -4,6 +4,7 @@ const cors = require("cors");
 const prisma = require("./config/db");
 const categoryRoutes = require("./routes/categoryRoutes");
 const productRoutes = require("./routes/productRoutes");
+const authRoutes = require("./routes/authRoutes");
 
 
 const app = express();
@@ -13,6 +14,7 @@ app.use(express.json()); //lets express read JSON data and API requests
 app.use(cors());
 app.use("/api/categories", categoryRoutes);
 app.use ("/api/products", productRoutes);
+app.use("/api/auth", authRoutes);
 
 app.get("/", (req, res) => {
     res.send("Bag Shop API is running");
