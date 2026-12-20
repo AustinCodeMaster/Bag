@@ -4,6 +4,8 @@ const prisma = require("../config/db");
 const bcrypt = require("bcrypt");
 const transporter = require("../config/email");
 const crypto = require("node:crypto");
+const jwt = require("jsonwebtoken");
+const authenticateToken = require("../middleware/authMiddleware");
 
 router.post("/register", async (req, res) => {
     try {
@@ -278,6 +280,111 @@ router.post("/resend-verification", async (req, res) => {
         console.error(error);
         res.status(500).json({
             message: "Failed to resend verification code"
+        });
+    }
+});
+
+router.post("/login", async (req,res) => {
+    try {
+        const { email, password } = req.body ?? {};
+
+        if (typeof email !== "string" || !email.trim() ||
+            typeof password !== "string" || !password) {
+                return res.status(400).json({
+                    message: "Email and password are required"
+                });
+            }
+        
+        const normalizedEmail = email.trim().toLowerCase();
+
+        const user = await prisma.user.findUnique({
+            where: {
+                email: normalizedEmail
+            }
+        });
+
+        if (!user) {
+            return res.status(401).json({
+                message: "Invalid email or password"
+            });
+        }
+
+        const isPasswordValid = await bcrypt.compare(
+            password,
+            user.passwordHash 
+        );
+        
+        if (!isPasswordValid) {
+            return res.status(401).json({
+                message: "Invalid email or password"
+            });
+        }
+
+        if (!user.emailVerified) {
+            return res.status(403).json({
+                message: "Please verify your email before logging in"
+            });
+        }
+
+        const token = jwt.sign(
+            {
+                userId: user.id,
+                role: user.role 
+            },
+            process.env.JWT_SECRET,
+            {
+                algorithm: "HS256",
+                expiresIn: "1h"
+            }
+        );
+
+        return res.status(200).json({
+            message: "Login successful",
+            token: token,
+            user: {
+                id: user.id,
+                firstName: user.firstName,
+                lastName: user.lastName,
+                email: user.email,
+                role: user.role
+            }
+        });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            message: "Login failed"
+        });
+    }
+});
+
+router.get("/me", authenticateToken, async (req, res) => {
+    try {
+        const user = await prisma.user.findUnique({
+            where: {
+                id: req.user.userId 
+            },
+            select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                email: true,
+                phone: true,
+                role: true 
+            }
+        });
+
+        if (!user) {
+            return res.status(404).json({
+                message: "User not found"
+            });
+        }
+
+        return res.status(200).json(user);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            message: "Failed to retrieve profile"
         });
     }
 });
