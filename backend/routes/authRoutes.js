@@ -6,6 +6,7 @@ const transporter = require("../config/email");
 const crypto = require("node:crypto");
 const jwt = require("jsonwebtoken");
 const authenticateToken = require("../middleware/authMiddleware");
+const authorizeRoles = require("../middleware/roleMiddleware");
 
 router.post("/register", async (req, res) => {
     try {
@@ -388,4 +389,11 @@ router.get("/me", authenticateToken, async (req, res) => {
         });
     }
 });
+
+router.get("/admin", authenticateToken, authorizeRoles("ADMIN"), (req, res) => {
+    res.status(200).json({
+        message: "Welcome to the admin dashboard"
+    });
+});
+
 module.exports = router;
