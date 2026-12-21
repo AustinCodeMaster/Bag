@@ -355,4 +355,48 @@ router.patch("/:id", authenticateToken, authorizeRoles("ADMIN"), async (req, res
     }
 });
 
+
+router.delete("/:id", authenticateToken, authorizeRoles("ADMIN"), async (req, res) => {
+    try {
+        // Extract the product ID
+        const id = Number(req.params.id);
+
+        // Validate the product ID
+        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+            return res.status(400).json({
+                message: "Invalid product ID"
+            });
+        }
+
+        // Find the visible product and perform soft deletion
+        const result = await prisma.product.updateMany({
+            where: {
+                id: id,
+                isVisible: true
+            },
+            data: {
+                isVisible: false
+            }
+        });
+
+        // Check whether the product existed and was visible
+        if (result.count === 0) {
+            return res.status(404).json({
+                message: "Product not found or already deleted"
+            });
+        }
+
+        // Return successful response
+        return res.status(200).json({
+            message: "Product deleted successfully"
+        });
+
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            message: "Failed to delete product"
+        });
+    }
+});
+
 module.exports = router;
