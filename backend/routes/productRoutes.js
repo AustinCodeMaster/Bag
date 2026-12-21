@@ -206,4 +206,153 @@ router.post("/", authenticateToken, authorizeRoles("ADMIN"), async (req, res) =>
         });
     }
 });
+
+//PATCH, which allows an administrator to update specific product details without resubmitting the entire product.
+
+router.patch("/:id", authenticateToken, authorizeRoles("ADMIN"), async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+
+        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+            return res.status(400).json({
+                message: "Invalid product ID"
+            });
+        }
+        const existingProduct = await prisma.product.findUnique({
+            where: {
+                id: id
+            }
+        });
+
+        if (!existingProduct) {
+            return res.status(404).json({
+                message: "Product not found"
+            });
+        }
+
+        const {
+            name,
+            description,
+            price,
+            widthCm,
+            heightCm,
+            depthCm,
+            laptopFitInches,
+            categoryId,
+            isVisible
+        } = req.body ?? {};
+
+        const updateData = {};
+
+        if (name !== undefined) {
+            if (typeof name !== "string" || !name.trim()) {
+                return res.status(400).json({
+                    message: "Invalid product name"
+                });
+            }
+
+            updateData.name = name.trim();
+        }
+
+        if (description !== undefined) {
+            if (typeof description !== "string" || !description.trim()) {
+                return res.status(400).json({
+                    message: "Invalid product description"
+                });
+            }
+
+            updateData.description = description.trim();
+        }
+
+        if (price !== undefined) {
+            if (!Number.isFinite(price) || price <= 0 || price > 99999999.99) {
+                return res.status(400).json({
+                    message: "Invalid product price"
+                });
+            }
+
+            updateData.price = price;
+        }
+        const dimensions = { widthCm, heightCm, depthCm };
+
+        for (const [key, value] of Object.entries(dimensions)) {
+            if (value !== undefined) {
+                if (!Number.isFinite(value) || value <= 0 || value > 9999.99) {
+                    return res.status(400).json({
+                        message: `Invalid ${key}`
+                    });
+                }
+
+                updateData[key] = value;
+            }
+        }
+        if (laptopFitInches !== undefined) {
+            if (
+                laptopFitInches !== null &&
+                (!Number.isFinite(laptopFitInches) ||
+                    laptopFitInches <= 0 ||
+                    laptopFitInches > 99.99)
+            ) {
+                return res.status(400).json({
+                    message: "Invalid laptop size"
+                });
+            }
+
+            updateData.laptopFitInches = laptopFitInches;
+        }
+        if (categoryId !== undefined) {
+            if (!Number.isInteger(categoryId) || categoryId <= 0 || categoryId > 2147483647) {
+                return res.status(400).json({
+                    message: "Invalid category ID"
+                });
+            }
+
+            const category = await prisma.category.findUnique({
+                where: { id: categoryId }
+            });
+
+            if (!category || category.parentId === null) {
+                return res.status(400).json({
+                    message: "Please select a valid subcategory"
+                });
+            }
+
+            updateData.categoryId = categoryId;
+        }
+        if (isVisible !== undefined) {
+            if (typeof isVisible !== "boolean") {
+                return res.status(400).json({
+                    message: "Visibility must be true or false"
+                });
+            }
+
+            updateData.isVisible = isVisible;
+        }
+        if (Object.keys(updateData).length === 0) {
+            return res.status(400).json({
+                message: "No valid fields provided for update"
+            });
+        }
+        const updatedProduct = await prisma.product.update({
+            where: {
+                id: id
+            },
+            data: updateData,
+            include: {
+                category: true,
+                variants: true
+            }
+        });
+        return res.status(200).json({
+            message: "Product updated successfully",
+            product: updatedProduct
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            message: "Failed to update product"
+        });
+    }
+});
+
 module.exports = router;
